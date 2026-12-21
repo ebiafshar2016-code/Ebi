@@ -1,0 +1,132 @@
+,d:a[2]}}
+function dnOf(k){var p=parse(k);return j2d(p.y,p.m,p.d)}
+function jOf(dn){var j=d2j(dn);return{y:j.jy,m:j.jm,d:j.jd}}
+function keyOf(dn){var j=jOf(dn);return key(j.y,j.m,j.d)}
+function wdOf(dn){return(dn+2)%7}
+function mlen(y,m){return m<=6?31:m<=11?30:(jalCal(y).leap===0?30:29)}
+function todayDn(){var t=new Date();return g2d(t.getFullYear(),t.getMonth()+1,t.getDate())}
+function fmtDate(k){var p=parse(k),dn=dnOf(k);return WD[wdOf(dn)]+' '+fa(p.d)+' '+MN[p.m-1]+' '+fa(p.y)}
+function rel(dn){var d=dn-todayDn();if(d===0)return'امروز';if(d===1)return'فردا';if(d===-1)return'دیروز';return d>0?fa(d)+' روز دیگر':fa(-d)+' روز پیش'}
+function toast(t){var e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(function(){e.classList.remove('on')},1800)}
+
+/* ---------- تعطیلات ---------- */
+var FIX={'1-1':'جشن نوروز','1-2':'جشن نوروز','1-3':'جشن نوروز','1-4':'جشن نوروز','1-12':'روز جمهوری اسلامی','1-13':'روز طبیعت','3-14':'رحلت امام خمینی','3-15':'قیام ۱۵ خرداد','11-22':'پیروزی انقلاب اسلامی','12-29':'ملی شدن صنعت نفت'};
+var T1405={'1-1':'عید سعید فطر','1-2':'تعطیل عید فطر','1-25':'شهادت امام صادق (ع)','3-6':'عید قربان','3-14':'عید غدیر خم','4-3':'تاسوعای حسینی','4-4':'عاشورای حسینی','5-13':'اربعین حسینی','5-21':'رحلت پیامبر (ص) و شهادت امام حسن (ع)','5-22':'شهادت امام رضا (ع)','5-30':'شهادت امام حسن عسکری (ع)','6-8':'میلاد پیامبر (ص) و امام صادق (ع)','10-2':'ولادت امام علی (ع)','10-16':'مبعث پیامبر (ص)','11-4':'نیمه شعبان','12-9':'شهادت امام علی (ع)'};
+var LUN={'1-9':'تاسوعای حسینی','1-10':'عاشورای حسینی','2-20':'اربعین حسینی','2-28':'رحلت پیامبر (ص) و شهادت امام حسن (ع)','3-17':'میلاد پیامبر (ص)','7-13':'ولادت امام علی (ع)','7-27':'مبعث پیامبر (ص)','8-15':'نیمه شعبان','9-21':'شهادت امام علی (ع)','10-1':'عید سعید فطر','10-2':'تعطیل عید فطر','10-25':'شهادت امام صادق (ع)','12-10':'عید قربان','12-18':'عید غدیر خم'};
+var HF=null;try{HF=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric',timeZone:'UTC'})}catch(e){}
+function hijri(dn){if(!HF)return null;try{var g=d2g(dn),m,d;HF.formatToParts(new Date(Date.UTC(g.gy,g.gm-1,g.gd,12))).forEach(function(x){if(x.type==='month')m=+x.value;if(x.type==='day')d=+x.value});return m+'-'+d}catch(e){return null}}
+var HC={};
+function holiday(dn){if(dn in HC)return HC[dn];var j=jOf(dn),k=j.m+'-'+j.d,n=[];
+ if(FIX[k]&&n.indexOf(FIX[k])<0)n.push(FIX[k]);
+ if(j.y===1405&&!(j.m===12&&j.d>=15)){if(T1405[k]&&n.indexOf(T1405[k])<0&&true)n.push(T1405[k])}
+ else{var h=hijri(dn);if(h&&LUN[h]&&n.indexOf(LUN[h])<0)n.push(LUN[h]+' *')}
+ return HC[dn]=n.join(' / ')}
+function isOff(dn){return wdOf(dn)===6||!!holiday(dn)}
+
+/* ---------- داده ---------- */
+var SK='tq_v1',S={checks:[],appts:[],insts:[],obls:[],fired:{}};
+try{var raw=localStorage.getItem(SK);if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+var OCAT=[['rent','اجاره','🏢'],['sal','حقوق','👥'],['ins','بیمه','🛡️'],['chg','شارژ','🏠'],['oth','سایر','📌']];
+function catOf(id){for(var i=0;i<OCAT.length;i++)if(OCAT[i][0]===id)return OCAT[i];return OCAT[4]}
+function prio(it){if(it.k==='check')return it.o.type==='out'?0:.05;if(it.k==='inst')return 1;if(it.k==='obl')return 2+OCAT.indexOf(catOf(it.o.cat))/10;return 3}
+function endOf(i){return(i.m&&i.m.dn2)||i.dn}
+function isPaid(it){return!!(it.o.paid&&it.o.paid[it.m.ym])}
+function curYM(){var j=jOf(todayDn());return{y:j.y,m:j.m}}
+function series(i,until){until=until||todayDn()+400;var s0=parse(i.start),n=i.count>0?i.count:0,dd=s0.d,out=[],y=s0.y,m=s0.m,k=0;
+ while(k<600){if(n&&k>=n)break;if(!n&&j2d(y,m,1)>until)break;
+  var dnx=j2d(y,m,Math.min(dd,mlen(y,m))),e2=i.endDay>dd?Math.min(i.endDay,mlen(y,m)):0;out.push({ym:y+'-'+p2(m),y:y,m:m,dn:dnx,dn2:e2?j2d(y,m,e2):dnx});k++;m++;if(m>12){m=1;y++}}return out}
+function monthItems(kind,list,y,m){var e=j2d(y,m,1)+mlen(y,m)-1,ym=y+'-'+p2(m),out=[];
+ list.forEach(function(o){series(o,e).forEach(function(q){if(q.ym===ym)out.push({dn:q.dn,k:kind,o:o,m:q,t:'08:00'})})});
+ out.sort(function(a,b){return a.dn-b.dn||(a.o.title<b.o.title?-1:a.o.title>b.o.title?1:0)});return out}
+function markPast(o){var c=curYM(),cur=c.y+'-'+p2(c.m);o.paid=o.paid||{};series(o,todayDn()).forEach(function(q){if(q.ym<cur)o.paid[q.ym]=1})}
+function occ(a,b){var out=[];
+ S.checks.forEach(function(c){var d=dnOf(c.date);if(d>=a&&d<=b)out.push({dn:d,k:'check',o:c,t:'09:00'})});
+ S.appts.forEach(function(ap){var s=dnOf(ap.date),t=ap.time||'00:00';
+  if(!ap.repeat||ap.repeat==='none'){if(s>=a&&s<=b)out.push({dn:s,k:'appt',o:ap,t:t});return}
+  var sj=parse(ap.date);
+  for(var d=Math.max(s,a);d<=b;d++){var ok=false;
+   if(ap.repeat==='daily')ok=true;
+   else if(ap.repeat==='weekly')ok=(d-s)%7===0;
+   else if(ap.repeat==='monthly'){var j=jOf(d);ok=j.d===Math.min(sj.d,mlen(j.y,j.m))}
+   if(ok)out.push({dn:d,k:'appt',o:ap,t:t})}});
+ S.insts.forEach(function(i){series(i,b).forEach(function(m){if(m.dn>=a&&m.dn<=b)out.push({dn:m.dn,k:'inst',o:i,m:m,t:'08:00'})})});
+ S.obls.forEach(function(o){series(o,b).forEach(function(m){if(m.dn2>=a&&m.dn<=b)out.push({dn:Math.max(m.dn,a),k:'obl',o:o,m:m,t:'08:00'})})});
+ out.sort(function(x,y){return x.dn-y.dn||prio(x)-prio(y)||(x.t<y.t?-1:x.t>y.t?1:0)});return out}
+function cls(it){
+ if(it.k==='check'){var c=it.o,o=c.type==='out';return c.done?(o?'paid':'got'):(o?'out':'in')}
+ if(it.k==='appt')return'appt';
+ if(it.k==='obl')return isPaid(it)?'opaid':'obl';
+ return isPaid(it)?'ipaid':'inst'}
+
+/* ---------- نمایش آیتم‌ها ---------- */
+function lateTag(it,done){var end=endOf(it);return(!done&&end<todayDn())?'<div class="st late">⚠ سررسید گذشته ('+rel(end)+')</div>':''}
+function itemHTML(it){
+ var c=cls(it);
+ if(it.k==='check'){var o=it.o,out=o.type==='out',st=o.done?(out?'✓ پرداخت شد':'✓ وصول شد'):'';
+  var sub=[o.no?'شماره '+fa(o.no):'',o.bank,o.desc].filter(Boolean).map(esc).join(' · ');
+  return '<div class="it '+c+'" onclick="A.editCheck(\''+o.id+'\')"><button class="tick" onclick="event.stopPropagation();A.togCheck(\''+o.id+'\')" aria-label="تغییر وضعیت">'+(o.done?'✓':'')+'</button><div class="bd"><div class="t1"><b>'+(out?'چک صادره':'چک دریافتی')+'</b>'+(o.party?' · '+esc(o.party):'')+'</div>'+(sub?'<div class="t2">'+sub+'</div>':'')+(st?'<div class="st">'+st+'</div>':'')+lateTag(it,o.done)+'</div><div class="am">'+money(o.amount)+'<small>ریال</small></div></div>'}
+ if(it.k==='appt'){var a=it.o,rp={daily:'هر روز',weekly:'هر هفته',monthly:'هر ماه'}[a.repeat]||'';
+  return '<div class="it appt" onclick="A.editAppt(\''+a.id+'\')"><div class="time">'+(a.time?fa(a.time):'—')+'</div><div class="bd"><div class="t1"><b>'+esc(a.title)+'</b></div><div class="t2">'+[rp?'🔁 '+rp:'',a.alarm>=0&&a.alarm!=null?'🔔 هشدار':'',a.note].filter(Boolean).map(esc).join(' · ')+'</div></div></div>'}
+ if(it.k==='obl'){var q=it.o,pd=isPaid(it),ct=catOf(q.cat);
+  return '<div class="it '+c+'" onclick="A.editObl(\''+q.id+'\')"><button class="tick" onclick="event.stopPropagation();A.togObl(\''+q.id+'\',\''+it.m.ym+'\')" aria-label="پرداخت">'+(pd?'✓':'')+'</button><div class="bd"><div class="t1"><b>'+ct[2]+' '+esc(q.title)+'</b></div><div class="t2">'+[ct[1],it.m.dn2>it.m.dn?'مهلت پرداخت: '+fa(parse(keyOf(it.m.dn)).d)+' تا '+fa(parse(keyOf(it.m.dn2)).d)+' ماه':'',q.account?'حساب '+noD(q.account):'',q.note].filter(Boolean).map(esc).join(' · ')+'</div>'+(pd?'<div class="st">✓ پرداخت شد</div>':'')+lateTag(it,pd)+'</div><div class="am">'+(q.amount?money(q.amount)+'<small>ریال</small>':'<small>مبلغ؟ (لمس کنید)</small>')+'</div></div>'}
+ var i=it.o,paid=isPaid(it);
+ return '<div class="it '+c+'" onclick="A.editInst(\''+i.id+'\')"><button class="tick" onclick="event.stopPropagation();A.togInst(\''+i.id+'\',\''+it.m.ym+'\')" aria-label="پرداخت قسط">'+(paid?'✓':'')+'</button><div class="bd"><div class="t1"><b>قسط '+esc(i.title)+'</b> · '+MN[it.m.m-1]+'</div><div class="t2">'+[i.no?'قرارداد '+noD(i.no):'',i.desc].filter(Boolean).map(esc).join(' · ')+'</div>'+(paid?'<div class="st">✓ پرداخت شد</div>':'')+lateTag(it,paid)+'</div><div class="am">'+money(i.amount)+'<small>ریال</small></div></div>'}
+function byDay(items){var h='',last=null;
+ items.forEach(function(it){if(it.dn!==last){last=it.dn;var ho=holiday(it.dn),off=isOff(it.dn);
+  h+='<div class="dh'+(off?' hol':'')+'"><div>'+fmtDate(keyOf(it.dn))+(ho?'<em>'+esc(ho)+'</em>':'')+'</div><span>'+rel(it.dn)+'</span></div>'}
+  h+=itemHTML(it)});return h}
+function empty(ic,t){return'<div class="empty"><i>'+ic+'</i>'+t+'</div>'}
+
+/* ---------- صفحه‌ها ---------- */
+var tab='home',cf='all',cal={view:'month',sel:todayDn()},iv='month',im=curYM(),om=curYM(),tm=curYM();
+function hero(){var T=todayDn(),j=jOf(T),ho=holiday(T),n=occ(T,T).length;
+ return '<div class="hero"><div class="row"><div><div class="wd">'+WD[wdOf(T)]+'</div><div class="big">'+fa(j.d)+' '+MN[j.m-1]+'</div><div class="wd">'+fa(j.y)+'</div>'+(ho?'<span class="hol">🎉 '+esc(ho)+'</span>':(wdOf(T)===6?'<span class="hol">🌴 جمعه</span>':''))+'<div class="cnt">'+(n?'امروز '+fa(n)+' مورد دارید':'برای امروز موردی ثبت نشده')+'</div></div><button class="gear" onclick="A.settings()" aria-label="تنظیمات">⚙️</button></div></div>'}
+function salOk(i,T){if(i.k!=='obl'||catOf(i.o.cat)[0]!=='sal')return true;var j=jOf(T);return i.m.ym===j.y+'-'+p2(j.m)&&j.d>=25}
+window.__salOk=salOk;
+function vHome(){var T=todayDn(),E=T+30,items=occ(T,E).filter(function(i){return salOk(i,T)}),chk=items.filter(function(i){return i.k==='check'});
+ function sum(t,rem){return chk.filter(function(i){return i.o.type===t&&(!rem||!i.o.done)}).reduce(function(q,i){return q+i.o.amount},0)}
+ function pend(k){return items.filter(function(i){return i.k===k&&!isPaid(i)}).reduce(function(q,i){return q+(i.o.amount||0)},0)}
+ var so=sum('out'),si=sum('in'),ro=sum('out',1),ri=sum('in',1),net=si-so;
+ var od=occ(T-800,T-1).filter(function(i){return(i.k==='check'&&!i.o.done)||((i.k==='inst'||i.k==='obl')&&!isPaid(i))}).filter(function(i){return endOf(i)<T});
+ od.sort(function(x,y){return prio(x)-prio(y)||x.dn-y.dn});
+ var h=hero()+'<div class="tiles">'+totTile()+'<div class="tile r"><b>چک‌های صادره (۳۰ روز)</b><div class="v">'+money(so)+'<small>ریال</small></div><div class="s">مانده پرداخت: '+money(ro)+'</div></div>'
+ +'<div class="tile b"><b>چک‌های دریافتی (۳۰ روز)</b><div class="v">'+money(si)+'<small>ریال</small></div><div class="s">مانده وصول: '+money(ri)+'</div></div>'
+ +'<div class="tile n span'+(net<0?' neg':'')+'"><b>تراز چک‌ها (دریافتی − صادره)</b><div class="v">'+(net<0?'−':'')+money(Math.abs(net))+'<small>ریال</small></div></div>'
+ +'<div class="tile a"><b>اقساط – مانده (۳۰ روز)</b><div class="v">'+money(pend('inst'))+'<small>ریال</small></div></div>'
+ +'<div class="tile t"><b>اجاره/حقوق/بیمه – مانده</b><div class="v">'+money(pend('obl'))+'<small>ریال</small></div></div>'+'</div><div class="pad">';
+ if(od.length){h+='<div class="warn"><h3>⚠️ سررسید گذشته و انجام‌نشده ('+fa(od.length)+')</h3>'+od.slice(0,10).map(itemHTML).join('')+(od.length>10?'<div class="note">و '+fa(od.length-10)+' مورد دیگر… (در تب‌های مربوط ببینید)</div>':'')+'</div>'}
+ h+='<h2 class="sec">📋 فهرست ۳۰ روز آینده<small>'+fmtDate(keyOf(T)).replace(/^\S+ /,'')+' تا '+fmtDate(keyOf(E)).replace(/^\S+ /,'')+'</small></h2>';
+ h+=items.length?byDay(items):empty('🗓️','موردی برای ۳۰ روز آینده ثبت نشده.<br>با دکمه + یک چک یا قرار اضافه کنید.');
+ return h+'</div><button class="fab" onclick="A.addAt('+T+')" aria-label="افزودن">+</button>'}
+
+function vCal(){var s=cal.sel,j=jOf(s),h='',T=todayDn();
+ h+='<div class="hero" style="padding-bottom:14px"><div class="row"><div><div class="wd">تقویم شمسی</div><div class="big" style="font-size:28px">'+MN[j.m-1]+' '+fa(j.y)+'</div></div><button class="gear" onclick="A.goToday()" aria-label="امروز">📍</button></div></div>';
+ h+='<div class="seg"><button class="'+(cal.view==='month'?'on':'')+'" onclick="A.cv(\'month\')">ماهانه</button><button class="'+(cal.view==='week'?'on':'')+'" onclick="A.cv(\'week\')">هفتگی</button><button class="'+(cal.view==='day'?'on':'')+'" onclick="A.cv(\'day\')">روزانه</button></div>';
+ if(cal.view==='month'){
+  var f=j2d(j.y,j.m,1),L=mlen(j.y,j.m),mi=occ(f,f+L-1),dots={};
+  mi.forEach(function(i){(dots[i.dn]=dots[i.dn]||[]).push(cls(i))});
+  h+='<div class="calh"><button onclick="A.nav(-1)" aria-label="ماه قبل">›</button><b>'+MN[j.m-1]+' '+fa(j.y)+'</b><button onclick="A.nav(1)" aria-label="ماه بعد">‹</button></div><div class="grid">'+WS.map(function(w){return'<div class="wh">'+w+'</div>'}).join('');
+  for(var e=0;e<wdOf(f);e++)h+='<div class="cc e"></div>';
+  for(var d=1;d<=L;d++){var dn=f+d-1;h+='<button class="cc'+(isOff(dn)?' h':'')+(dn===T?' t':'')+(dn===s?' s':'')+'" onclick="A.sel('+dn+')"><span>'+fa(d)+'</span><i>'+(dots[dn]||[]).slice(0,4).map(function(c){return'<u class="'+c+'"></u>'}).join('')+'</i></button>'}
+  h+='</div><div class="legend"><span style="--c:var(--red)">چک صادره</span><span style="--c:var(--blue)">چک دریافتی</span><span style="--c:var(--green)">وصول‌شده</span><span style="--c:#94a3b8">پرداخت‌شده</span><span style="--c:var(--vio)">قرار</span><span style="--c:var(--amb)">قسط</span><span style="--c:var(--cyan)">اجاره/حقوق/بیمه</span></div>';
+  h+=dayPanel(s)}
+ else if(cal.view==='week'){
+  var st=s-wdOf(s),wi=occ(st,st+6),a=jOf(st),b=jOf(st+6);
+  h+='<div class="calh"><button onclick="A.nav(-1)">›</button><b style="font-size:14px">'+fa(a.d)+' '+MN[a.m-1]+' تا '+fa(b.d)+' '+MN[b.m-1]+'</b><button onclick="A.nav(1)">‹</button></div><div class="pad">';
+  for(var k=0;k<7;k++){var dn2=st+k,its=wi.filter(function(i){return i.dn===dn2}),ho=holiday(dn2);
+   h+='<div class="dh'+(isOff(dn2)?' hol':'')+'" style="margin-top:16px"><div>'+fmtDate(keyOf(dn2))+(ho?'<em>'+esc(ho)+'</em>':'')+(dn2===T?'<em style="background:#ede9fe;color:var(--pri)">امروز</em>':'')+'</div><button class="btn sm gh" onclick="A.addAt('+dn2+')">＋</button></div>'+(its.length?its.map(itemHTML).join(''):'<div class="note" style="margin:2px 6px">—</div>')}
+  h+='</div>'}
+ else{
+  h+='<div class="calh"><button onclick="A.nav(-1)">›</button><b style="font-size:15px">'+fmtDate(keyOf(s))+'</b><button onclick="A.nav(1)">‹</button></div>'+dayPanel(s,true)}
+ return h}
+function dayPanel(dn){var its=occ(dn,dn),ho=holiday(dn);
+ return '<div class="dayp"><div class="hd"><div><b>'+fmtDate(keyOf(dn))+'</b><div class="note" style="margin:2px 0 0;'+(isOff(dn)?'color:var(--red)':'')+'">'+(ho?'🎉 '+esc(ho):(wdOf(dn)===6?'جمعه – تعطیل':rel(dn)))+'</div></div><button class="btn sm" onclick="A.addAt('+dn+')">＋ افزودن</button></div>'+(its.length?its.map(itemHTML).join(''):empty('🌿','برای این روز موردی ثبت نشده'))+'</div>'}
+
+function chkMonth(){var c=curYM(),f=j2d(c.y,c.m,1),e=f+mlen(c.y,c.m)-1,t=0,p=0,n=0,pn=0;S.checks.forEach(function(x){var d=dnOf(x.date);if(x.type!=='out'||d<f||d>e)return;t+=x.amount;n++;if(x.done){p+=x.amount;pn++}});
+ return'<div class="note" style="margin:10px 16px 0;font-weight:700;color:var(--ink)">چک‌های صادرهٔ '+MN[c.m-1]+'</div><div class="sumrow"><div class="sb" style="--c:var(--amb)"><b>کل ماه ('+fa(n)+')</b>'+money(t)+'</div><div class="sb" style="--c:var(--green)"><b>پرداخت‌شده ('+fa(pn)+')</b>'+money(p)+'</div><div class="sb" style="--c:var(--red)"><b>باقیمانده ('+fa(n-pn)+')</b>'+money(t-p)+'</div></div>'}
+function vChecks(){var all=S.checks.map(function(c){return{dn:dnOf(c.date),k:'check',o:c,t:'09:00'}}).sort(function(a,b){return a.dn-b.dn});
+ function sm(t){return S.checks.filter(function(c){return c.type===t&&!c.done}).reduce(function(s,c){return s+c.amount},0)}
+ var f=all.filter(function(i){var c=i.o;return cf==='all'||(cf==='out'&&c.type==='out')||(cf==='in'&&c.type==='in')||(cf==='open'

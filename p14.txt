@@ -1,0 +1,45 @@
+Rep:function(){dl(repCSV(),'gozaresh-'+RP.y+(RP.mode==='m'?'-'+p2(RP.m):'')+'.csv','text/csv;charset=utf-8')},
+ exportFile:function(){dl(JSON.stringify({app:'taghvim-man',date:keyOf(todayDn()),checks:S.checks,appts:S.appts,insts:S.insts,obls:S.obls}),'taghvim-backup-'+keyOf(todayDn())+'.json','application/json');S.lastBk=Date.now();save()},
+ importFile:function(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.checks))throw 0;S.checks=d.checks;S.appts=d.appts||[];S.insts=d.insts||[];S.obls=d.obls||[];save();A.close();render();toast('اطلاعات بازیابی شد ✓')}catch(e){toast('فایل پشتیبان معتبر نیست')}};r.readAsText(f)},
+ settings:function(){var np=(window.Notification&&Notification.permission)||'unsupported';
+  sheet('<h3>⚙️ تنظیمات و پشتیبان</h3><div class="note">هشدارها فقط وقتی برنامه باز است کار می‌کنند (محدودیت مرورگر گوشی). برای اطمینان، هر روز یک بار برنامه را باز کنید؛ لیست «سررسید گذشته» صفحهٔ اول همیشه نمایش داده می‌شود.</div>'
+  +'<button class="btn gh" style="width:100%" onclick="A.askNotif()">🔔 فعال‌سازی اعلان مرورگر ('+(np==='granted'?'فعال':np==='denied'?'مسدود':np==='unsupported'?'پشتیبانی نمی‌شود':'غیرفعال')+')</button>'
+  +'<div class="note"><b>💾 پشتیبان در فایل (پیشنهادی):</b> یک فایل از همهٔ اطلاعات می‌سازد که در «Files» آیفون یا گوشی ذخیره می‌شود. هفته‌ای یک بار بزنید.'+(S.lastBk?'<br>آخرین پشتیبان: '+rel(todayDn()-Math.round((Date.now()-S.lastBk)/864e5)):'')+'</div><div class="acts"><button class="btn" onclick="A.exportFile()">💾 ذخیره پشتیبان در فایل</button><label class="btn gh" style="text-align:center">📂 بازیابی از فایل<input type="file" accept=".json,application/json" style="display:none" onchange="A.importFile(this)"></label></div>'+'<div class="note"><b>پشتیبان متنی:</b> اطلاعات فقط روی همین گوشی ذخیره می‌شود. متن زیر را کپی کنید و جایی نگه دارید؛ برای بازیابی همان را در کادر بچسبانید.</div><textarea class="bk" id="bk" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8px">'+esc(JSON.stringify({checks:S.checks,appts:S.appts,insts:S.insts,obls:S.obls}))+'</textarea>'
+  +'<div class="acts"><button class="btn gh" onclick="A.copyBk()">کپی پشتیبان</button><button class="btn" onclick="A.restore()">بازیابی از متن</button></div>'
+  +'<div class="note">* تعطیلات مذهبی سال‌های بعد از ۱۴۰۵ بر پایهٔ محاسبه (تقریبی) است و ممکن است یک روز با اعلام رسمی تفاوت داشته باشد.</div><div class="acts"><button class="btn gh" onclick="A.close()">بستن</button></div>')},
+ askNotif:function(){try{Notification.requestPermission().then(function(){A.settings()})}catch(e){toast('مرورگر شما اعلان را پشتیبانی نمی‌کند')}},
+ copyBk:function(){var t=$('bk');t.select();try{navigator.clipboard.writeText(t.value).then(function(){toast('کپی شد ✓')},function(){document.execCommand('copy');toast('کپی شد ✓')})}catch(e){try{document.execCommand('copy');toast('کپی شد ✓')}catch(x){toast('متن را دستی کپی کنید')}}},
+ restore:function(){try{var d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.checks))throw 0;S.checks=d.checks;S.appts=d.appts||[];S.insts=d.insts||[];S.obls=d.obls||[];save();A.close();render();toast('بازیابی شد ✓')}catch(e){toast('متن پشتیبان معتبر نیست')}}
+};
+function dl(txt,name,type){try{var b=new Blob([txt],{type:type}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('فایل ساخته شد ✓')}catch(e){toast('ذخیره فایل ممکن نشد')}}
+function confirmDel(){return window.__delArm?(window.__delArm=false,true):(window.__delArm=true,toast('برای حذف نهایی دوباره «حذف» را بزنید'),setTimeout(function(){window.__delArm=false},3500),false)}
+
+/* ---------- هشدارها ---------- */
+function beep(){try{var c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();setTimeout(function(){o.stop();c.close()},500)}catch(e){}}
+function checkAlarms(){var now=new Date(),T=todayDn(),nm=now.getHours()*60+now.getMinutes(),found=[];
+ S.checks.forEach(function(c){if(c.done||c.alarm==null||c.alarm<0)return;var due=dnOf(c.date);
+  if(T>=due-c.alarm&&T<=due&&nm>=540){var fk='c'+c.id+':'+T;if(!S.fired[fk]){S.fired[fk]=1;found.push((c.type==='out'?'🔴 چک صادره ':'🔵 چک دریافتی ')+money(c.amount)+' ریال'+(c.party?' – '+c.party:'')+' ('+rel(due)+')')}}});
+ occ(T,T+1).forEach(function(i){if(i.k!=='appt'||i.o.alarm==null||i.o.alarm<0||!i.o.time)return;var tm=i.o.time.split(':'),at=i.dn*1440+(+tm[0])*60+(+tm[1]),nowA=T*1440+nm;
+  if(nowA>=at-i.o.alarm&&nowA<=at+120){var fk='a'+i.o.id+':'+i.dn;if(!S.fired[fk]){S.fired[fk]=1;found.push('⏰ '+i.o.title+' – ساعت '+fa(i.o.time))}}});
+ occ(T,T+7).forEach(function(i){if((i.k!=='inst'&&i.k!=='obl')||isPaid(i)||i.o.alarm==null||i.o.alarm<0)return;if(!salOk(i,T))return;
+  if(T>=i.m.dn-i.o.alarm&&T<=endOf(i)&&nm>=540){var fk='x'+i.o.id+':'+i.m.ym;if(!S.fired[fk]){S.fired[fk]=1;found.push((i.k==='inst'?'💳 قسط ':catOf(i.o.cat)[2]+' ')+i.o.title+(i.o.amount?' – '+money(i.o.amount)+' ریال':'')+' ('+rel(i.dn)+')')}}});
+ if(found.length){if(Object.keys(S.fired).length>400)S.fired={};save();
+  $('al').innerHTML='<div class="al"><div class="bell">🔔</div><h3>یادآوری</h3>'+found.map(function(f){return'<p>'+esc(f)+'</p>'}).join('')+'<button class="btn" style="width:100%;margin-top:10px" onclick="document.getElementById(\'al\').classList.remove(\'on\')">متوجه شدم</button></div>';
+  $('al').classList.add('on');beep();try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('یادآوری تقویم من',{body:found.join('\n')})}catch(e){}}}
+
+/* ---------- نصب روی صفحهٔ اصلی (آیکن و مانیفست) ---------- */
+var ICON512=new URL('apple-touch-icon.png',location.href).href;
+function pwa(){try{var man={name:'تقویم و دفتر چک من',short_name:'تقویم من',lang:'fa',dir:'rtl',display:'standalone',start_url:location.href.split('#')[0],background_color:'#f3f1ff',theme_color:'#5b3df5',icons:[{src:ICON512,sizes:'180x180',type:'image/png',purpose:'any'}]};
+ $('mf').href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}))}catch(e){}}
+
+render();pwa();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+try{var _n=S.checks.length+S.insts.length+S.obls.length;if(_n&&(!S.lastBk||Date.now()-S.lastBk>7*864e5))setTimeout(function(){toast('💾 یادآوری: از ⚙️ تنظیمات پشتیبان بگیرید')},4000)}catch(e){}
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+setTimeout(checkAlarms,1500);setInterval(checkAlarms,30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){checkAlarms();render()}});
+})();
+</script>
+</body>
+</html>

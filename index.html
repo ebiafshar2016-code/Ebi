@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تقویم و دفتر چک من</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تقویم من">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<style>body{margin:0;font-family:-apple-system,Tahoma,sans-serif;background:#f3f1ff;color:#5b3df5;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center}</style>
+</head><body><div id="m">در حال باز کردن تقویم من…</div>
+<script>
+var N=14,V='7',L=[];for(var i=1;i<=N;i++)L.push('p'+(i<10?'0':'')+i+'.txt?v='+V);
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(function(){});
+Promise.all(L.map(function(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+' '+r.status);return r.text()})}))
+.then(function(a){var h=a.join('');document.open();document.write(h);document.close()})
+.catch(function(e){document.getElementById('m').innerHTML='یکی از فایل‌های برنامه پیدا نشد:<br><b dir="ltr">'+e.message+'</b><br><br>اینترنت را وصل کنید و صفحه را دوباره باز کنید.'});
+</script></body></html>

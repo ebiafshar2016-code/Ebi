@@ -1,0 +1,104 @@
+lected':'')+'>'+x[1]+'</option>'}).join('')}
+
+var A=window.A={
+ tab:function(t){tab=t;render();window.scrollTo(0,0)},
+ close:function(){$('sh').classList.remove('on')},
+ pick:function(id){var el=$(id);PK.open(el.value,function(k){el.value=k;$(id+'_t').textContent=fmtDate(k)})},
+ dash:function(b){var el=b.previousElementSibling;var v=el.value;if(v&&!/-$/.test(v))el.value=v+'-';el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}},
+ fmtNo:function(el){var v=en(el.value).toUpperCase().replace(/[\u2010-\u2015\u2212_\s\/]/g,'-').replace(/[^0-9A-Z-]/g,'');if(v!==el.value)el.value=v},
+ fmt:function(el){var n=num(el.value);el.value=n?fa(sep(n)):'';var h=$('amth');if(h)h.textContent=amtHint(el.value)},
+ cf:function(v){cf=v;render()},cv:function(v){cal.view=v;render()},
+ sel:function(dn){cal.sel=dn;render()},
+ goToday:function(){cal.sel=todayDn();render()},
+ nav:function(n){var s=cal.sel;
+  if(cal.view==='month'){var j=jOf(s),m=j.m+n,y=j.y;if(m>12){m=1;y++}if(m<1){m=12;y--}cal.sel=j2d(y,m,Math.min(j.d,mlen(y,m)))}
+  else if(cal.view==='week')cal.sel=s+7*n;else cal.sel=s+n;render()},
+ addAt:function(dn){var k=keyOf(dn);sheet('<h3>افزودن به '+fmtDate(k)+'</h3><div class="acts" style="flex-direction:column"><button class="btn rr" onclick="A.editCheck(null,{type:\'out\',date:\''+k+'\'})">🔴 چک صادره (پرداختی)</button><button class="btn bl" onclick="A.editCheck(null,{type:\'in\',date:\''+k+'\'})">🔵 چک دریافتی</button><button class="btn" style="background:var(--vio)" onclick="A.editAppt(null,\''+k+'\')">⏰ قرار / یادآور</button><button class="btn gh" onclick="A.close()">انصراف</button></div>')},
+ /* چک */
+ editCheck:function(id,pre){var c=id?S.checks.find(function(x){return x.id===id}):Object.assign({type:'out',amount:'',date:keyOf(todayDn()),no:'',party:'',bank:'',desc:'',alarm:1,done:false},pre||{});
+  ftype=c.type;window.__editId=id||null;
+  sheet('<h3>'+(id?'ویرایش چک':'ثبت چک جدید')+'</h3><div class="seg in"><button id="tp_out" class="'+(ftype==='out'?'on r':'')+'" onclick="A.segType(\'out\')">🔴 صادره (پرداختی)</button><button id="tp_in" class="'+(ftype==='in'?'on b':'')+'" onclick="A.segType(\'in\')">🔵 دریافتی</button></div>'
+  +fld('مبلغ (ریال)','<input type="text" inputmode="numeric" id="f_amt" value="'+(c.amount?fa(sep(c.amount)):'')+'" oninput="A.fmt(this)" placeholder="مثلاً ۵۰٬۰۰۰٬۰۰۰">','amth')
+  +fld('تاریخ چک (سررسید)',dateField('f_date',c.date))
+  +'<div class="row2">'+fld('شماره چک','<input type="text" inputmode="numeric" id="f_no" value="'+esc(c.no)+'">')+fld('بانک','<input type="text" id="f_bank" value="'+esc(c.bank||'')+'">')+'</div>'
+  +fld('طرف حساب','<input type="text" id="f_party" value="'+esc(c.party)+'">')
+  +fld('توضیحات','<input type="text" id="f_desc" value="'+esc(c.desc)+'">')
+  +fld('یادآوری','<select id="f_alarm">'+selOpts([[-1,'بدون یادآوری'],[0,'روز سررسید'],[1,'یک روز قبل (و هر روز تا سررسید)'],[3,'۳ روز قبل (و هر روز تا سررسید)'],[7,'۷ روز قبل (و هر روز تا سررسید)']],c.alarm==null?1:c.alarm)+'</select>')
+  +'<label class="chk"><input type="checkbox" id="f_done"'+(c.done?' checked':'')+'><span id="donelbl">'+(ftype==='out'?'پرداخت شد':'وصول شد')+'</span></label>'+acts(id,'Check'));
+  A.fmt($('f_amt'))},
+ segType:function(t){ftype=t;$('tp_out').className=t==='out'?'on r':'';$('tp_in').className=t==='in'?'on b':'';$('donelbl').textContent=t==='out'?'پرداخت شد':'وصول شد'},
+ saveCheck:function(){var amt=num($('f_amt').value);if(!amt){toast('مبلغ را وارد کنید');return}
+  var cur=window.__editId;var o={type:ftype,amount:amt,date:$('f_date').value,no:en($('f_no').value).trim(),bank:$('f_bank').value.trim(),party:$('f_party').value.trim(),desc:$('f_desc').value.trim(),alarm:+$('f_alarm').value,done:$('f_done').checked};
+  if(cur){Object.assign(S.checks.find(function(x){return x.id===cur}),o)}else{o.id=uid();S.checks.push(o)}
+  save();A.close();render();toast('ذخیره شد ✓')},
+ delCheck:function(id){if(!confirmDel())return;S.checks=S.checks.filter(function(x){return x.id!==id});save();A.close();render()},
+ togCheck:function(id){var c=S.checks.find(function(x){return x.id===id});c.done=!c.done;save();render();toast(c.done?(c.type==='out'?'پرداخت شد ✓':'وصول شد ✓'):'به حالت قبل برگشت')},
+ /* قرار */
+ editAppt:function(id,d){var a=id?S.appts.find(function(x){return x.id===id}):{title:'',date:d||keyOf(todayDn()),time:'09:00',repeat:'none',alarm:10,note:''};
+  sheet('<h3>'+(id?'ویرایش قرار':'قرار جدید')+'</h3>'+fld('عنوان','<input type="text" id="f_title" value="'+esc(a.title)+'" placeholder="مثلاً ملاقات با آقای احمدی">')
+  +fld('تاریخ',dateField('f_date',a.date))
+  +'<div class="row2">'+fld('ساعت','<input type="time" id="f_time" value="'+(a.time||'')+'">')+fld('تکرار','<select id="f_rep">'+selOpts([['none','بدون تکرار'],['daily','روزانه'],['weekly','هفتگی'],['monthly','ماهانه']],a.repeat||'none')+'</select>')+'</div>'
+  +fld('هشدار','<select id="f_alarm">'+selOpts([[-1,'بدون هشدار'],[0,'سر وقت'],[10,'۱۰ دقیقه قبل'],[30,'۳۰ دقیقه قبل'],[60,'۱ ساعت قبل'],[1440,'۱ روز قبل']],a.alarm==null?10:a.alarm)+'</select>','')
+  +fld('یادداشت','<input type="text" id="f_note" value="'+esc(a.note||'')+'">')+acts(id,'Appt'));window.__editId=id||null},
+ saveAppt:function(){var t=$('f_title').value.trim();if(!t){toast('عنوان را وارد کنید');return}
+  var o={title:t,date:$('f_date').value,time:$('f_time').value,repeat:$('f_rep').value,alarm:+$('f_alarm').value,note:$('f_note').value.trim()},cur=window.__editId;
+  if(cur)Object.assign(S.appts.find(function(x){return x.id===cur}),o);else{o.id=uid();S.appts.push(o)}
+  save();A.close();render();toast('ذخیره شد ✓')},
+ delAppt:function(id){if(!confirmDel())return;S.appts=S.appts.filter(function(x){return x.id!==id});save();A.close();render()},
+ /* قسط */
+ setIv:function(v){iv=v;render()},
+ mnav:function(w,n){var st=w==='im'?im:w==='tm'?tm:om;st.m+=n;if(st.m>12){st.m=1;st.y++}if(st.m<1){st.m=12;st.y--}render()},
+ editInst:function(id){var i=id?S.insts.find(function(x){return x.id===id}):{title:'',no:'',amount:'',start:keyOf(todayDn()),count:0,desc:'',alarm:1};
+  sheet('<h3>'+(id?'ویرایش اقساط':'قسط جدید')+'</h3>'+fld('عنوان (مثلاً وام خودرو)','<input type="text" id="f_title" value="'+esc(i.title)+'">')
+  +fld('شماره قرارداد / شماره اقساط','<div class="nob"><input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" dir="ltr" id="f_no" value="'+esc(grpNo(i.no))+'" oninput="A.fmtNo(this)" placeholder="مثلاً 0215-800-1234567-1" style="flex:1"><button type="button" class="dashb" onmousedown="event.preventDefault()" onclick="A.dash(this)">‐ خط تیره</button></div>')
+  +fld('مبلغ هر قسط (ریال)','<input type="text" inputmode="numeric" id="f_amt" value="'+(i.amount?fa(sep(i.amount)):'')+'" oninput="A.fmt(this)">','amth')
+  +fld('تاریخ اولین سررسید (هر ماه در همین روز تکرار می‌شود)',dateField('f_date',i.start))
+  +fld('تعداد کل اقساط (خالی = هر ماه ادامه دارد)','<input type="text" inputmode="numeric" id="f_cnt" value="'+(i.count>0?fa(i.count):'')+'" placeholder="مثلاً ۳۶ — یا خالی بگذارید">')
+  +fld('یادآوری','<select id="f_alarm">'+selOpts([[-1,'بدون یادآوری'],[0,'روز سررسید'],[1,'یک روز قبل'],[3,'۳ روز قبل']],i.alarm==null?-1:i.alarm)+'</select>')
+  +fld('مشخصات / توضیحات','<input type="text" id="f_desc" value="'+esc(i.desc||'')+'" placeholder="بانک، وام‌گیرنده، …">')
+  +(id?'<div class="note">هر تغییری که اینجا بدهید برای همهٔ ماه‌ها اعمال می‌شود. تیک‌های پرداخت حفظ می‌شوند.</div>':'<label class="chk"><input type="checkbox" id="f_past" checked><span>ماه‌های قبل از این ماه پرداخت‌شده حساب شود</span></label>')+acts(id,'Inst'));window.__editId=id||null;A.fmt($('f_amt'))},
+ saveInst:function(){var t=$('f_title').value.trim(),amt=num($('f_amt').value),cnt=num($('f_cnt').value);
+  if(!t){toast('عنوان را وارد کنید');return}if(!amt){toast('مبلغ قسط را وارد کنید');return}
+  var o={title:t,no:rawNo($('f_no').value),amount:amt,start:$('f_date').value,count:Math.min(cnt,360),alarm:+$('f_alarm').value,desc:$('f_desc').value.trim()},cur=window.__editId;
+  if(cur)Object.assign(S.insts.find(function(x){return x.id===cur}),o);else{o.id=uid();o.paid={};if($('f_past')&&$('f_past').checked)markPast(o);S.insts.push(o)}
+  save();A.close();render();toast('ذخیره شد ✓')},
+ delInst:function(id){if(!confirmDel())return;S.insts=S.insts.filter(function(x){return x.id!==id});save();A.close();render()},
+ togInst:function(id,ym){var i=S.insts.find(function(x){return x.id===id});i.paid=i.paid||{};if(i.paid[ym])delete i.paid[ym];else i.paid[ym]=1;save();render();toast(i.paid[ym]?'قسط پرداخت شد ✓':'به حالت پرداخت‌نشده برگشت')},
+ /* ماهانه: اجاره، حقوق، بیمه، شارژ */
+ editObl:function(id,pre){var c=curYM(),o=id?S.obls.find(function(x){return x.id===id}):Object.assign({title:'',cat:'rent',account:'',amount:'',start:key(c.y,c.m,15),count:0,alarm:1,note:''},pre||{});
+  sheet('<h3>'+(id?'ویرایش':'ثبت')+' پرداخت ماهانه</h3>'+(id?'':'<div class="chips" style="padding:0 0 6px">'+PRESETS.map(function(p,ix){return'<button class="chip" onclick="A.preset('+ix+')">'+p[2]+' '+p[1]+'</button>'}).join('')+'</div>')
+  +fld('عنوان / نام (مثلاً اجاره شعبه دوم یا نام پرسنل)','<input type="text" id="f_title" value="'+esc(o.title)+'">')
+  +fld('دسته','<select id="f_cat" onchange="A.catChg()">'+selOpts(OCAT.map(function(x){return[x[0],x[2]+' '+x[1]]}),o.cat)+'</select>')
+  +fld('شماره حساب / کارت / شبا (اختیاری)','<div class="nob"><input type="text" inputmode="text" autocomplete="off" autocapitalize="characters" dir="ltr" id="f_acc" value="'+esc(grpNo(o.account||''))+'" oninput="A.fmtNo(this)" placeholder="مثلاً 0215-800-1234567-1" style="flex:1"><button type="button" class="dashb" onmousedown="event.preventDefault()" onclick="A.dash(this)">‐ خط تیره</button></div>')
+  +fld('مبلغ (ریال)','<input type="text" inputmode="numeric" id="f_amt" value="'+(o.amount?fa(sep(o.amount)):'')+'" oninput="A.fmt(this)">','amth')
+  +fld('تاریخ اولین سررسید (هر ماه در همین روز؛ اجاره ۱۵، حقوق ۲۵)',dateField('f_date',o.start))
+  +fld('پایان بازهٔ پرداخت – روز ماه (اختیاری، مثلاً حقوق: ۳۱)','<input type="text" inputmode="numeric" id="f_end" value="'+(o.endDay?fa(o.endDay):'')+'" placeholder="خالی = فقط همان روز">')
+  +fld('تعداد ماه (خالی = هر ماه ادامه دارد)','<input type="text" inputmode="numeric" id="f_cnt" value="'+(o.count>0?fa(o.count):'')+'">')
+  +fld('یادآوری','<select id="f_alarm">'+selOpts([[-1,'بدون یادآوری'],[0,'روز سررسید'],[1,'یک روز قبل'],[3,'۳ روز قبل']],o.alarm==null?-1:o.alarm)+'</select>')
+  +fld('توضیحات','<input type="text" id="f_note" value="'+esc(o.note||'')+'">')
+  +(id?'<div class="note">تغییرات برای همهٔ ماه‌ها اعمال می‌شود. تیک‌های پرداخت حفظ می‌شوند.</div><label class="chk"><input type="checkbox" id="f_all"><span>این روز و بازه را برای همهٔ پرسنل (دستهٔ حقوق) هم اعمال کن</span></label>':'<label class="chk"><input type="checkbox" id="f_past" checked><span>ماه‌های قبل از این ماه پرداخت‌شده حساب شود</span></label>')+acts(id,'Obl'));window.__editId=id||null;A.fmt($('f_amt'))},
+ setDay:function(cat){if(window.__editId)return;var c=curYM(),sal=cat==='sal',k=key(c.y,c.m,sal?25:15);$('f_date').value=k;$('f_date_t').textContent=fmtDate(k);$('f_end').value=sal?fa(31):''},
+ catChg:function(){A.setDay($('f_cat').value)},
+ preset:function(ix){var p=PRESETS[ix];$('f_cat').value=p[0];$('f_title').value=p[3];A.setDay(p[0]);$('f_title').focus()},
+ saveObl:function(){var t=$('f_title').value.trim();if(!t){toast('عنوان را وارد کنید');return}
+  var o={title:t,cat:$('f_cat').value,account:rawNo($('f_acc').value),amount:num($('f_amt').value),start:$('f_date').value,endDay:num($('f_end').value),count:Math.min(num($('f_cnt').value),360),alarm:+$('f_alarm').value,note:$('f_note').value.trim()},cur=window.__editId;
+  if(o.endDay<=parse(o.start).d)o.endDay=0;
+  if(cur)Object.assign(S.obls.find(function(x){return x.id===cur}),o);else{o.id=uid();o.paid={};if($('f_past')&&$('f_past').checked)markPast(o);S.obls.push(o)}
+  if($('f_all')&&$('f_all').checked&&o.cat==='sal'){var nd=parse(o.start).d;S.obls.forEach(function(q){if(q.cat==='sal'){var pp=parse(q.start);q.start=key(pp.y,pp.m,nd);q.endDay=o.endDay}})}
+  save();A.close();render();toast('ذخیره شد ✓')},
+ delObl:function(id){if(!confirmDel())return;S.obls=S.obls.filter(function(x){return x.id!==id});save();A.close();render()},
+ togObl:function(id,ym){var i=S.obls.find(function(x){return x.id===id});i.paid=i.paid||{};if(i.paid[ym])delete i.paid[ym];else i.paid[ym]=1;save();render();toast(i.paid[ym]?'پرداخت شد ✓':'به حالت پرداخت‌نشده برگشت')},
+ defaults:function(){var c=curYM(),st=key(c.y,c.m,15);[['rent','اجاره شعبه دوم'],['rent','اجاره شعبه سوم'],['ins','بیمه تامین اجتماعی'],['chg','شارژ ساختمان']].forEach(function(x){S.obls.push({id:uid(),title:x[1],cat:x[0],account:'',amount:0,start:st,count:0,alarm:1,note:'',paid:{}})});save();render();toast('اضافه شد؛ مبلغ هر مورد را وارد کنید')},
+ bulk:function(){var c=curYM();sheet('<h3>👥 افزودن گروهی پرسنل</h3><div class="note">هر خط یک نفر، با ویرگول جدا کنید:<br><b>نام، شماره حساب، مبلغ</b><br>(اگر شماره حساب ندارید: نام، مبلغ)</div><textarea id="f_bulk" style="width:100%;height:150px;border:1.5px solid var(--line);border-radius:12px;padding:8px" placeholder="علی احمدی، 6037991234567890، 85000000"></textarea>'+fld('تاریخ شروع پرداخت حقوق (هر ماه در همین روز)',dateField('f_date',key(c.y,c.m,25)))+'<div class="note">بازهٔ پرداخت حقوق: ۲۵ تا آخر هر ماه؛ فقط در همین بازه نمایش و هشدار داده می‌شود.</div><div class="acts"><button class="btn" onclick="A.saveBulk()">افزودن</button><button class="btn gh" onclick="A.close()">بستن</button></div>')},
+ saveBulk:function(){var lines=en($('f_bulk').value).split(/\n+/),n=0,st=$('f_date').value;
+  lines.forEach(function(l){var p=l.split(/[,،\t;|]+/).map(function(x){return x.trim()}).filter(Boolean);if(!p.length)return;var acc='',amt=0;
+   if(p.length>=3){acc=rawNo(p[1]);amt=num(p[2])}else if(p.length===2){amt=num(p[1])}
+   S.obls.push({id:uid(),title:p[0],cat:'sal',account:acc,amount:amt,start:st,endDay:31,count:0,alarm:1,note:'',paid:{}});n++});
+  if(!n){toast('هیچ خطی خوانده نشد');return}save();A.close();render();toast(fa(n)+' نفر اضافه شد ✓')},
+ /* تنظیمات */
+ report:function(md){RP.y=tm.y;RP.m=tm.m;RP.mode=md;A.drawRep()},
+ drawRep:function(){sheet('<div id="rep">'+repHTML()+'</div><div class="acts no-print"><button class="btn sm gh" onclick="A.repNav(-1)">›</button><button class="btn sm" onclick="A.shareRep()">📤 ارسال / کپی</button><button class="btn sm" onclick="A.printRep()">🖨 چاپ / PDF</button><button class="btn sm" onclick="A.csvRep()">📗 اکسل</button><button class="btn sm gh" onclick="A.repNav(1)">‹</button></div><div class="acts no-print"><button class="btn gh" onclick="A.close()">بستن</button></div>')},
+ repNav:function(n){if(RP.mode==='y')RP.y+=n;else{RP.m+=n;if(RP.m>12){RP.m=1;RP.y++}if(RP.m<1){RP.m=12;RP.y--}}A.drawRep()},
+ shareRep:function(){var t=repText();try{if(navigator.share){navigator.share({title:'گزارش پرداخت‌ها',text:t}).catch(function(){});return}}catch(e){}try{navigator.clipboard.writeText(t).then(function(){toast('گزارش کپی شد ✓')})}catch(e){toast('کپی نشد')}},
+ printRep:function(){document.body.classList.add('prt');setTimeout(function(){window.print();setTimeout(function(){document.body.classList.remove('prt')},800)},100)},
+ csv

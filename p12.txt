@@ -1,0 +1,113 @@
+&&!c.done)||(cf==='done'&&c.done)});
+ var h='<div class="hero" style="padding-bottom:30px"><div class="row"><div><div class="wd">دفتر چک</div><div class="big" style="font-size:28px">چک‌ها</div></div><button class="gear" onclick="A.settings()">⚙️</button></div></div>';
+ h+='<div class="tiles"><div class="tile r"><b>صادره – مانده پرداخت</b><div class="v">'+money(sm('out'))+'<small>ریال</small></div></div><div class="tile b"><b>دریافتی – مانده وصول</b><div class="v">'+money(sm('in'))+'<small>ریال</small></div></div></div>';
+ var fl=[['all','همه'],['out','🔴 صادره'],['in','🔵 دریافتی'],['open','انجام‌نشده'],['done','انجام‌شده']];
+ h+=chkMonth();
+ h+='<div class="chips" style="margin-top:8px">'+fl.map(function(x){return'<button class="chip'+(cf===x[0]?' on':'')+'" onclick="A.cf(\''+x[0]+'\')">'+x[1]+'</button>'}).join('')+'</div><div class="pad">';
+ h+=f.length?byDay(f):empty('🧾','چکی در این فهرست نیست');
+ return h+'</div><button class="fab" onclick="A.editCheck()">+</button>'}
+function vAppts(){var T=todayDn(),its=occ(T,T+60).filter(function(i){return i.k==='appt'});
+ var h='<div class="hero" style="padding-bottom:20px"><div class="row"><div><div class="wd">یادآوری و هشدار</div><div class="big" style="font-size:28px">قرارها</div></div><button class="gear" onclick="A.settings()">⚙️</button></div></div><div class="pad">';
+ h+='<h2 class="sec">قرارهای ۶۰ روز آینده<small>'+fa(S.appts.length)+' قرار ثبت‌شده</small></h2>';
+ h+=its.length?byDay(its):empty('⏰','قراری ثبت نشده است');
+ return h+'</div><button class="fab" onclick="A.editAppt()">+</button>'}
+function hdr(a,b){return'<div class="hero" style="padding-bottom:20px"><div class="row"><div><div class="wd">'+a+'</div><div class="big" style="font-size:28px">'+b+'</div></div><button class="gear" onclick="A.settings()">⚙️</button></div></div>'}
+function monthNav(w,st){return'<div class="calh"><button onclick="A.mnav(\''+w+'\',-1)">›</button><b>'+MN[st.m-1]+' '+fa(st.y)+'</b><button onclick="A.mnav(\''+w+'\',1)">‹</button></div>'}
+function sumRow(items){var tot=0,pd=0,n=0,pn=0;items.forEach(function(i){var a=i.o.amount||0;tot+=a;n++;if(isPaid(i)){pd+=a;pn++}});
+ return'<div class="sumrow"><div class="sb" style="--c:var(--amb)"><b>کل ماه ('+fa(n)+' مورد)</b>'+money(tot)+'</div><div class="sb" style="--c:var(--green)"><b>پرداخت‌شده ('+fa(pn)+')</b>'+money(pd)+'</div><div class="sb" style="--c:var(--red)"><b>باقی‌مانده ('+fa(n-pn)+')</b>'+money(tot-pd)+'</div></div>'}
+function vInsts(){var T=todayDn(),h=hdr('پرداخت ماهانه','اقساط');
+ h+='<div class="seg"><button class="'+(iv==='month'?'on':'')+'" onclick="A.setIv(\'month\')">📆 برنامهٔ ماه</button><button class="'+(iv==='loan'?'on':'')+'" onclick="A.setIv(\'loan\')">📂 به تفکیک وام</button></div>';
+ if(!S.insts.length)return h+empty('💳','هنوز قسطی ثبت نکرده‌اید.<br>هر قسط را یک بار ثبت کنید؛ هر ماه خودکار می‌آید.')+'<button class="fab" onclick="A.editInst()">+</button>';
+ if(iv==='month'){var its=monthItems('inst',S.insts,im.y,im.m);
+  h+=monthNav('im',im)+sumRow(its)+'<div class="pad">'+(its.length?byDay(its):empty('💳','در این ماه قسطی ندارید'))+'</div>'}
+ else S.insts.forEach(function(i){var ms=series(i,T+370),pd=i.paid||{},paid=ms.filter(function(m){return pd[m.ym]}).length,ovd=ms.filter(function(m){return!pd[m.ym]&&m.dn<T}),nxt=null,hid=0;
+  for(var q=0;q<ms.length;q++){if(!pd[ms[q].ym]&&ms[q].dn>=T){nxt=ms[q];break}}
+  var shown=ms.length>24?ms.filter(function(x){var k=x.dn>=T-100||!pd[x.ym];if(!k)hid++;return k}):ms;
+  var den=i.count>0?ms.length:Math.max(1,ms.filter(function(m){return m.dn<=T}).length);
+  h+='<div class="icard"><div class="top"><div><h3>'+esc(i.title)+'</h3><div class="meta">'+(i.no?'📄 قرارداد '+esc(noD(i.no))+'<br>':'')+'📆 سررسید هر ماه: روز '+fa(parse(i.start).d)+(i.count>0?' · '+fa(i.count)+' قسط':' · ادامه‌دار')+(i.desc?'<br>'+esc(i.desc):'')+'</div></div><div><div class="amt">'+money(i.amount)+'<small>ریال / ماه</small></div><button class="btn sm gh" style="margin-top:8px" onclick="A.editInst(\''+i.id+'\')">ویرایش</button></div></div>';
+  h+='<div class="bar"><div style="width:'+Math.min(100,Math.round(paid/den*100))+'%"></div></div><div class="sum"><span>پرداخت‌شده: <b class="g">'+fa(paid)+'</b> از '+fa(den)+'</span><span>'+(ovd.length?'معوق: <b class="o">'+fa(ovd.length)+' قسط ('+money(ovd.length*i.amount)+' ریال)</b>':'<b class="g">معوقه ندارید ✓</b>')+'</span></div>';
+  h+='<div class="months">'+shown.map(function(m){var p=!!pd[m.ym],o=!p&&m.dn<T,n=nxt&&nxt.ym===m.ym;
+   return'<div class="mc '+(p?'p':o?'o':n?'n':'')+'" onclick="A.togInst(\''+i.id+'\',\''+m.ym+'\')"><b>'+MN[m.m-1]+' '+fa(m.y)+'</b>'+(p?'✓ پرداخت شد':o?'✗ پرداخت نشده':'سررسید '+fa(parse(keyOf(m.dn)).d)+(n?' · بعدی':''))+'</div>'}).join('')+'</div>'+(hid?'<div class="note">'+fa(hid)+' ماهِ قدیمیِ پرداخت‌شده پنهان است.</div>':'')+'</div>'});
+ return h+'<button class="fab" onclick="A.editInst()">+</button>'}
+function vObls(){var h=hdr('اجاره، حقوق، بیمه، شارژ','پرداخت‌های ماهانه');
+ if(!S.obls.length)return h+'<div class="pad">'+empty('🏢','هنوز موردی ثبت نشده.<br>اجاره، حقوق، بیمه و شارژ را یک بار ثبت کنید تا هر ماه خودکار بیاید.')+'<div class="acts"><button class="btn" onclick="A.defaults()">افزودن موارد پیش‌فرض (روز ۱۵ هر ماه)</button></div><div class="acts"><button class="btn gh" onclick="A.editObl()">＋ افزودن دستی</button><button class="btn gh" onclick="A.bulk()">👥 افزودن گروهی پرسنل</button></div></div>';
+ var its=monthItems('obl',S.obls,om.y,om.m);
+ h+=monthNav('om',om)+sumRow(its)+'<div class="pad">';
+ OCAT.forEach(function(ct){var l=its.filter(function(i){return catOf(i.o.cat)===ct});if(!l.length)return;
+  var tot=l.reduce(function(q,i){return q+(i.o.amount||0)},0),rem=l.filter(function(i){return!isPaid(i)}).reduce(function(q,i){return q+(i.o.amount||0)},0);
+  h+='<div class="catH"><span>'+ct[2]+' '+ct[1]+(ct[0]==='sal'?' ('+fa(l.length)+' نفر)':'')+'</span><small>جمع '+money(tot)+' · مانده '+money(rem)+'</small></div>'+l.map(itemHTML).join('')});
+ if(!its.length)h+=empty('🏢','در این ماه موردی نیست');
+ return h+'<div class="acts"><button class="btn gh" onclick="A.bulk()">👥 افزودن گروهی پرسنل</button></div></div><button class="fab" onclick="A.editObl()">+</button>'}
+
+
+/* ---------- جمع پرداخت‌های ماه ---------- */
+function monthTotals(y,m){var f=j2d(y,m,1),e=f+mlen(y,m)-1,ym=y+'-'+p2(m),rows=[];
+ OCAT.forEach(function(ct){var l=monthItems('obl',S.obls,y,m).filter(function(i){return catOf(i.o.cat)===ct});if(!l.length)return;
+  var t=0,p=0;l.forEach(function(i){var a=i.o.amount||0;t+=a;if(isPaid(i))p+=a});rows.push({ic:ct[2],nm:ct[1]+(ct[0]==='sal'?' پرسنل ('+fa(l.length)+' نفر)':''),n:l.length,t:t,p:p,c:ct[0]==='sal'?'#7c3aed':ct[0]==='rent'?'#0891b2':ct[0]==='ins'?'#0d9488':ct[0]==='chg'?'#2563eb':'#64748b'})});
+ var li=monthItems('inst',S.insts,y,m);if(li.length){var t=0,p=0;li.forEach(function(i){t+=i.o.amount||0;if(isPaid(i))p+=i.o.amount||0});rows.push({ic:'💳',nm:'اقساط ('+fa(li.length)+' مورد)',n:li.length,t:t,p:p,c:'#d97706'})}
+ var co=S.checks.filter(function(c){var d=dnOf(c.date);return c.type==='out'&&d>=f&&d<=e});if(co.length){var t2=0,p2_=0;co.forEach(function(c){t2+=c.amount;if(c.done)p2_+=c.amount});rows.push({ic:'🧾',nm:'چک‌های صادره ('+fa(co.length)+' فقره)',n:co.length,t:t2,p:p2_,c:'#e11d48'})}
+ var ci=S.checks.filter(function(c){var d=dnOf(c.date);return c.type==='in'&&d>=f&&d<=e}),inT=0,inG=0;ci.forEach(function(c){inT+=c.amount;if(c.done)inG+=c.amount});
+ var T=0,P=0;rows.forEach(function(r){T+=r.t;P+=r.p});return{rows:rows,T:T,P:P,inT:inT,inG:inG,inN:ci.length}}
+function totTile(){var c=curYM(),r=monthTotals(c.y,c.m);return'<div class="tile gold span" onclick="A.tab(\'tot\')" style="cursor:pointer"><b>💰 جمع کل پرداختی‌های '+MN[c.m-1]+' (حقوق، اقساط، چک، اجاره، بیمه، …)</b><div class="v">'+money(r.T)+'<small>ریال</small></div><div class="g3"><div><span>✓ پرداخت‌شده</span>'+money(r.P)+'</div><div><span>⏳ باقیمانده</span>'+money(r.T-r.P)+'</div></div><div class="s">لمس کنید برای جزئیات و گزارش</div></div>'}
+function vTot(){var r=monthTotals(tm.y,tm.m),h=hdr('جمع کل پرداختی‌های ماه','💰 جمع ماه');
+ h+=monthNav('tm',tm);
+ h+='<div class="acts" style="margin:4px 14px 0"><button class="btn" onclick="A.report(\'m\')">📄 گزارش کامل ماه</button><button class="btn gh" onclick="A.report(\'y\')">📊 گزارش سالانه</button></div>';
+ h+='<div class="totbig"><b>جمع کل پرداختی '+MN[tm.m-1]+' '+fa(tm.y)+'</b><div class="v">'+money(r.T)+' <small>ریال</small></div><div class="s">معادل '+money(Math.round(r.T/10))+' تومان</div></div>';
+ h+='<div class="sumrow"><div class="sb" style="--c:var(--green)"><b>پرداخت‌شده</b>'+money(r.P)+'</div><div class="sb" style="--c:var(--red)"><b>باقی‌مانده</b>'+money(r.T-r.P)+'</div><div class="sb" style="--c:var(--blue)"><b>دریافتی (چک)</b>'+money(r.inT)+'</div></div><div class="pad">';
+ if(!r.rows.length)h+=empty('💰','برای این ماه پرداختی ثبت نشده');
+ r.rows.forEach(function(x){var pc=r.T?Math.round(x.t/r.T*100):0,pp=x.t?Math.round(x.p/x.t*100):0;
+  h+='<div class="trow" style="--c:'+x.c+'"><div class="tt"><span class="ti">'+x.ic+'</span><div class="tn"><b>'+esc(x.nm)+'</b><small>'+fa(pc)+'٪ از کل · پرداخت‌شده '+fa(pp)+'٪</small></div><div class="ta">'+money(x.t)+'<small>مانده '+money(x.t-x.p)+'</small></div></div><div class="tb"><div style="width:'+pp+'%"></div></div></div>'});
+ if(r.inN)h+='<div class="note">🔵 چک‌های دریافتی این ماه: '+fa(r.inN)+' فقره به مبلغ '+money(r.inT)+' ریال (وصول‌شده: '+money(r.inG)+') — جزو پرداختی‌ها حساب نشده است.</div>';
+ return h+'</div>'}
+
+/* ---------- گزارش ---------- */
+function monthRows(y,m){var f=j2d(y,m,1),e=f+mlen(y,m)-1,out=[];
+ monthItems('obl',S.obls,y,m).forEach(function(i){var ct=catOf(i.o.cat);out.push({g:ct[2]+' '+ct[1],dn:i.m.dn,t:i.o.title,a:i.o.amount||0,p:isPaid(i),ty:'pay'})});
+ monthItems('inst',S.insts,y,m).forEach(function(i){out.push({g:'💳 اقساط',dn:i.m.dn,t:i.o.title+(i.o.no?' (قرارداد '+noD(i.o.no)+')':''),a:i.o.amount||0,p:isPaid(i),ty:'pay'})});
+ S.checks.forEach(function(c){var d=dnOf(c.date);if(d<f||d>e)return;out.push({g:c.type==='out'?'🧾 چک صادره':'🔵 چک دریافتی',dn:d,t:(c.party||'')+(c.no?' – شماره '+c.no:'')+(c.bank?' – '+c.bank:''),a:c.amount,p:!!c.done,ty:c.type==='out'?'pay':'in'})});
+ out.sort(function(a,b){return a.g<b.g?-1:a.g>b.g?1:a.dn-b.dn});return out}
+var RP={y:0,m:0,mode:'m'};
+function repHTML(){var y=RP.y,m=RP.m,h='';
+ if(RP.mode==='m'){var rows=monthRows(y,m),T=0,P=0,I=0,last=null;
+  h+='<div class="rph"><b>گزارش پرداخت‌های '+MN[m-1]+' '+fa(y)+'</b><small>تهیه‌شده در '+fmtDate(keyOf(todayDn()))+'</small></div><table class="rpt"><tr><th>تاریخ</th><th>شرح</th><th>مبلغ (ریال)</th><th>وضعیت</th></tr>';
+  rows.forEach(function(r){if(r.g!==last){last=r.g;h+='<tr class="rg"><td colspan="4">'+esc(r.g)+'</td></tr>'}
+   if(r.ty==='pay'){T+=r.a;if(r.p)P+=r.a}else I+=r.a;
+   var j=jOf(r.dn);h+='<tr><td>'+fa(j.d)+' '+MN[j.m-1]+'</td><td>'+esc(r.t)+'</td><td class="n">'+money(r.a)+'</td><td>'+(r.p?'<span class="ok">✓ '+(r.ty==='in'?'وصول':'پرداخت')+'</span>':'<span class="no">✗ مانده</span>')+'</td></tr>'});
+  if(!rows.length)h+='<tr><td colspan="4" style="text-align:center">موردی ثبت نشده</td></tr>';
+  h+='</table><div class="rps"><div>جمع کل پرداختی: <b>'+money(T)+'</b> ریال</div><div>پرداخت‌شده: <b class="ok">'+money(P)+'</b></div><div>باقی‌مانده: <b class="no">'+money(T-P)+'</b></div>'+(I?'<div>چک‌های دریافتی: <b>'+money(I)+'</b></div>':'')+'</div>'}
+ else{var GT=0,GP=0;h+='<div class="rph"><b>گزارش سالانه پرداخت‌ها – '+fa(y)+'</b><small>تهیه‌شده در '+fmtDate(keyOf(todayDn()))+'</small></div><table class="rpt"><tr><th>ماه</th><th>جمع پرداختی</th><th>پرداخت‌شده</th><th>مانده</th></tr>';
+  for(var k=1;k<=12;k++){var r=monthTotals(y,k);GT+=r.T;GP+=r.P;h+='<tr><td>'+MN[k-1]+'</td><td class="n">'+money(r.T)+'</td><td class="n ok">'+money(r.P)+'</td><td class="n no">'+money(r.T-r.P)+'</td></tr>'}
+  h+='<tr class="rg"><td>جمع سال</td><td class="n">'+money(GT)+'</td><td class="n">'+money(GP)+'</td><td class="n">'+money(GT-GP)+'</td></tr></table>'}
+ return h}
+function repText(){var t=[];document.querySelectorAll('#rep .rph b, #rep tr, #rep .rps div').forEach(function(e){t.push(e.innerText.replace(/\t/g,' | '))});return t.join('\n')}
+function repCSV(){var L=[];document.querySelectorAll('#rep tr').forEach(function(tr){L.push([].map.call(tr.children,function(td){return'"'+en(td.innerText).replace(/[٬,]/g,'').replace(/"/g,'""')+'"'}).join(','))});return'\ufeff'+L.join('\r\n')}
+function render(){var f={home:vHome,cal:vCal,checks:vChecks,appts:vAppts,insts:vInsts,obls:vObls,tot:vTot}[tab];$('main').innerHTML=f();
+ document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.t===tab)})}
+
+/* ---------- انتخاب تاریخ ---------- */
+var PK={y:0,m:0,sel:'',cb:null,
+ open:function(init,cb){var p=parse(init||keyOf(todayDn()));this.y=p.y;this.m=p.m;this.sel=init||'';this.cb=cb;this.draw();$('pk').classList.add('on')},
+ close:function(){$('pk').classList.remove('on')},
+ nav:function(n){this.m+=n;if(this.m>12){this.m=1;this.y++}if(this.m<1){this.m=12;this.y--}this.draw()},
+ go:function(){this.m=+$('pkm').value;this.y=+$('pky').value;this.draw()},
+ set:function(k){this.close();if(this.cb)this.cb(k)},
+ today:function(){this.set(keyOf(todayDn()))},
+ draw:function(){var y=this.y,m=this.m,T=todayDn(),f=j2d(y,m,1),L=mlen(y,m),ys='',ms='';
+  for(var q=Math.min(1395,y-2);q<=Math.max(1425,y+2);q++)ys+='<option value="'+q+'"'+(q===y?' selected':'')+'>'+fa(q)+'</option>';
+  MN.forEach(function(n,i){ms+='<option value="'+(i+1)+'"'+(i+1===m?' selected':'')+'>'+n+'</option>'});
+  var h='<div class="pkb"><div class="pkh"><button onclick="PK.nav(-1)">›</button><select id="pkm" onchange="PK.go()">'+ms+'</select><select id="pky" onchange="PK.go()">'+ys+'</select><button onclick="PK.nav(1)">‹</button></div><div class="pkg">'+WS.map(function(w){return'<div class="wh">'+w+'</div>'}).join('');
+  for(var e=0;e<wdOf(f);e++)h+='<div></div>';
+  for(var d=1;d<=L;d++){var dn=f+d-1,k=key(y,m,d);h+='<button class="pd'+(isOff(dn)?' h':'')+(dn===T?' t':'')+(k===this.sel?' s':'')+'" onclick="PK.set(\''+k+'\')">'+fa(d)+'</button>'}
+  h+='</div><div class="pkn" id="pkn"></div><div class="pkf"><button class="btn gh" onclick="PK.today()">امروز</button><button class="btn rd" onclick="PK.close()">انصراف</button></div></div>';
+  $('pk').innerHTML=h}};
+window.PK=PK;
+function dateField(id,val){return'<div class="df" onclick="A.pick(\''+id+'\')"><span id="'+id+'_t">'+fmtDate(val)+'</span><span>📅</span><input type="hidden" id="'+id+'" value="'+val+'"></div>'}
+
+/* ---------- فرم‌ها ---------- */
+function sheet(h){$('sh').innerHTML='<div class="sbox">'+h+'</div>';$('sh').classList.add('on')}
+var ftype='out';
+var PRESETS=[['rent','اجاره شعبه دوم','🏢','اجاره شعبه دوم'],['rent','اجاره شعبه سوم','🏢','اجاره شعبه سوم'],['sal','حقوق پرسنل','👥',''],['ins','بیمه تامین اجتماعی','🛡️','بیمه تامین اجتماعی'],['chg','شارژ ساختمان','🏠','شارژ ساختمان']];
+function fld(l,inner,hint){return'<div class="fld"><label>'+l+'</label>'+inner+(hint?'<div class="hint" id="'+hint+'"></div>':'')+'</div>'}
+function amtHint(v){var n=num(v);return n?fa(sep(n/10))+' تومان':''}
+function acts(id,del){return'<div class="acts"><button class="btn" onclick="A.save'+del+'()">ذخیره</button>'+(id?'<button class="btn rd" onclick="A.del'+del+'(\''+id+'\')">حذف</button>':'')+'<button class="btn gh" onclick="A.close()">بستن</button></div>'}
+function selOpts(list,v){return list.map(function(x){return'<option value="'+x[0]+'"'+(String(x[0])===String(v)?' se
